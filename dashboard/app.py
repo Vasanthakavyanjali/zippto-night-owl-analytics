@@ -246,15 +246,15 @@ def load_data():
     return df, stores
 
 
-if not DB_PATH.exists():
-    st.error("Database zippto.db not found.")
-    st.stop()
-
 try:
+    if not DB_PATH.exists():
+        with st.spinner("Setting up Zippto database. Please wait..."):
+            create_database()
+
     df, stores = load_data()
 
 except Exception as error:
-    st.error(f"Database error: {error}")
+    st.error(f"Database setup error: {error}")
     st.stop()
 
 
