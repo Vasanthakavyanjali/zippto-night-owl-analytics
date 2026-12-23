@@ -246,6 +246,6 @@ The recommended approach is to optimize night-time operating costs, improve orde
 
 **Author:** N. Vasantha Kavyanjali
 
-**GitHub Repository:** [Add repository link]
+**GitHub Repository:** https://github.com/Vasanthakavyanjali/zippto-night-owl-analytics
 
-**Live Dashboard:** [Add deployed dashboard link]
+**Live Dashboard:** https://zippto-night-owl-analytics-zpjwtylmkza66mq3cscgzd.streamlit.app
