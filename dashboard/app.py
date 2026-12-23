@@ -1,5 +1,7 @@
 
 import sqlite3
+import urllib.request
+import zipfile
 from pathlib import Path
 
 import pandas as pd
@@ -12,6 +14,79 @@ import streamlit as st
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 DB_PATH = BASE_DIR / "zippto.db"
+
+DATASET_URL = "https://d2ufls9ug2ki79.cloudfront.net/uploaded/1797833337810-zippto_night_owl_v1.1.zip"
+
+
+def create_database():
+
+    raw_dir = BASE_DIR / "data" / "raw"
+    extract_dir = raw_dir / "dataset"
+    zip_path = raw_dir / "zippto_dataset.zip"
+
+    raw_dir.mkdir(parents=True, exist_ok=True)
+
+    # Download the dataset if it is not available
+    if not zip_path.exists():
+        urllib.request.urlretrieve(DATASET_URL, zip_path)
+
+    # Extract the dataset
+    if not extract_dir.exists():
+        extract_dir.mkdir(parents=True, exist_ok=True)
+
+        with zipfile.ZipFile(zip_path, "r") as zip_ref:
+            zip_ref.extractall(extract_dir)
+
+    # Locate the CSV files
+    orders_file = next(extract_dir.rglob("orders.csv"), None)
+
+    if orders_file is None:
+        raise FileNotFoundError("orders.csv not found in downloaded dataset")
+
+    data_dir = orders_file.parent
+
+    csv_files = {
+        "orders": "orders.csv",
+        "customers": "customers.csv",
+        "stores": "stores.csv",
+        "riders": "riders.csv",
+        "experiment_assignment": "experiment_assignment.csv",
+        "cost_rider_by_hour": "cost_rider_by_hour.csv"
+    }
+
+    # Create database
+    if DB_PATH.exists():
+        DB_PATH.unlink()
+
+    conn = sqlite3.connect(DB_PATH)
+
+    try:
+        for table_name, file_name in csv_files.items():
+
+            file_path = data_dir / file_name
+
+            if not file_path.exists():
+                raise FileNotFoundError(
+                    f"Required dataset file not found: {file_name}"
+                )
+
+            df = pd.read_csv(file_path)
+
+            df.to_sql(
+                table_name,
+                conn,
+                if_exists="replace",
+                index=False
+            )
+
+        # Run the existing SQL cleaning script
+        cleaning_sql = BASE_DIR / "sql" / "02_data_cleaning.sql"
+
+        with open(cleaning_sql, "r", encoding="utf-8") as file:
+            conn.executescript(file.read())
+
+    finally:
+        conn.close()
 
 st.set_page_config(
     page_title="Zippto Night Owl Analytics",
