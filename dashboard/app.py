@@ -244,11 +244,32 @@ def load_data():
     )
 
     return df, stores
+def database_is_ready():
 
+    if not DB_PATH.exists():
+        return False
+
+    conn = sqlite3.connect(DB_PATH)
+
+    try:
+        result = conn.execute("""
+            SELECT name
+            FROM sqlite_master
+            WHERE type = 'table'
+            AND name = 'cleaned_orders'
+        """).fetchone()
+
+        return result is not None
+
+    finally:
+        conn.close()
 
 try:
-    if not DB_PATH.exists():
-        with st.spinner("Setting up Zippto database. Please wait..."):
+    if not database_is_ready():
+
+        with st.spinner(
+            "Setting up Zippto database. Please wait..."
+        ):
             create_database()
 
     df, stores = load_data()
